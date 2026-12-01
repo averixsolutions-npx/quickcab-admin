@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Activity, Clock, ChevronRight, Users, Plus } from "lucide-react";
+import { Activity, Clock, ChevronRight, Users, Plus, CalendarDays } from "lucide-react";
 import { useAdminAccounts } from "@/lib/hooks/useAdminAccounts";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Avatar } from "@/components/ui/Avatar";
@@ -119,6 +119,7 @@ function SubAdminCardSkeleton() {
 
 // ─── Main Page ────────────────────────────────────────────
 export default function SubAdminLogsPage() {
+  const router = useRouter();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const { data, isLoading } = useAdminAccounts({ role: "SUBADMIN" });
   const items = data?.items ?? [];
@@ -142,14 +143,24 @@ export default function SubAdminLogsPage() {
               : `${items.length} subadmin${items.length !== 1 ? "s" : ""} · ${activeCount} active${inactiveCount > 0 ? ` · ${inactiveCount} inactive` : ""}`
           }
           actions={
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<Plus size={14} />}
-              onClick={() => setShowCreateModal(true)}
-            >
-              Add Subadmin
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<CalendarDays size={14} />}
+                onClick={() => router.push("/subadmin-logs/activity")}
+              >
+                Activity by Date
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<Plus size={14} />}
+                onClick={() => setShowCreateModal(true)}
+              >
+                Add Subadmin
+              </Button>
+            </div>
           }
         />
       </motion.div>

@@ -3,6 +3,8 @@ import {
   adminAccountsApi,
   type AdminAccountListParams,
   type AdminActivityParams,
+  subAdminActivityApi,
+  type SubAdminActivityParams,
   type CreateAdminAccountPayload,
   type UpdateAdminAccountPayload,
 } from "@/lib/api/admin-accounts";
@@ -109,5 +111,13 @@ export function useResetAdminPassword() {
       qc.invalidateQueries({ queryKey: ["admin-accounts", id] });
     },
     onError: () => toast.error("Failed to reset password. Please try again."),
+  });
+}
+
+export function useSubAdminActivityByDate(params: SubAdminActivityParams) {
+  return useQuery({
+    queryKey: ["subadmin-activity-by-date", params],
+    queryFn: () => subAdminActivityApi.getByDate(params),
+    staleTime: 30 * 1000,
   });
 }
