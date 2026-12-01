@@ -189,6 +189,26 @@ export interface SubAdminActivityParams {
   group?: ActivityGroup;
 }
 
+export interface SubAdminActivityDetail {
+  id: string;
+  createdAt: string; // 'YYYY-MM-DD HH:mm:ss' local (IST)
+  subAdminName: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  targetName: string | null; // null when the user no longer exists
+  targetMobile: string | null;
+  reason: string | null;
+  document: string | null;
+  ipAddress: string | null;
+}
+
+export interface SubAdminActivityDetailsParams extends SubAdminActivityParams {
+  subAdminName?: string;
+  page?: number;
+  limit?: number;
+}
+
 export const subAdminActivityApi = {
   getByDate: async (params: SubAdminActivityParams): Promise<SubAdminActivityResult> => {
     const response = await apiClient.get<ApiResponse<SubAdminActivityResult>>(
@@ -196,5 +216,16 @@ export const subAdminActivityApi = {
       { params }
     );
     return response.data.data;
+  },
+
+  getDetails: async (
+    params: SubAdminActivityDetailsParams
+  ): Promise<PaginatedResponse<SubAdminActivityDetail>> => {
+    const response = await apiClient.get<
+      ApiResponse<SubAdminActivityDetail[]> & {
+        pagination: PaginatedResponse<SubAdminActivityDetail>["pagination"];
+      }
+    >("/admin/subadmin/activity/details", { params });
+    return { items: response.data.data ?? [], pagination: response.data.pagination };
   },
 };
