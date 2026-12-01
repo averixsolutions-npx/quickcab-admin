@@ -163,3 +163,69 @@ export const adminAccountsApi = {
     await apiClient.post(`/admin/admins/${id}/reset-password`, { newPassword });
   },
 };
+
+// ─── Date-wise sub-admin activity ─────────────────────────
+export type ActivityGroup = "all" | "approved" | "rejected" | "kyc_complete";
+
+export interface SubAdminActivityRow {
+  date: string; // YYYY-MM-DD (local IST day)
+  subAdminName: string;
+  total: number;
+  breakdown: Record<string, number>;
+}
+
+export interface SubAdminActivityResult {
+  rows: SubAdminActivityRow[];
+  totals: {
+    total: number;
+    bySubAdmin: Record<string, number>;
+    byAction: Record<string, number>;
+  };
+}
+
+export interface SubAdminActivityParams {
+  dateFrom?: string; // plain local YYYY-MM-DD — never toISOString()
+  dateTo?: string;
+  group?: ActivityGroup;
+}
+
+export interface SubAdminActivityDetail {
+  id: string;
+  createdAt: string; // 'YYYY-MM-DD HH:mm:ss' local (IST)
+  subAdminName: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  targetName: string | null; // null when the user no longer exists
+  targetMobile: string | null;
+  reason: string | null;
+  document: string | null;
+  ipAddress: string | null;
+}
+
+export interface SubAdminActivityDetailsParams extends SubAdminActivityParams {
+  subAdminName?: string;
+  page?: number;
+  limit?: number;
+}
+
+export const subAdminActivityApi = {
+  getByDate: async (params: SubAdminActivityParams): Promise<SubAdminActivityResult> => {
+    const response = await apiClient.get<ApiResponse<SubAdminActivityResult>>(
+      "/admin/subadmin/activity",
+      { params }
+    );
+    return response.data.data;
+  },
+
+  getDetails: async (
+    params: SubAdminActivityDetailsParams
+  ): Promise<PaginatedResponse<SubAdminActivityDetail>> => {
+    const response = await apiClient.get<
+      ApiResponse<SubAdminActivityDetail[]> & {
+        pagination: PaginatedResponse<SubAdminActivityDetail>["pagination"];
+      }
+    >("/admin/subadmin/activity/details", { params });
+    return { items: response.data.data ?? [], pagination: response.data.pagination };
+  },
+};
