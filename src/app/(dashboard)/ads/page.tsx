@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import type { Variants } from "framer-motion";
-import { Plus, Megaphone } from "lucide-react";
+import { Plus, Megaphone, BarChart3 } from "lucide-react";
 import { useAds, useCreateAd, useUpdateAd, useDeleteAd } from "@/lib/hooks/useAds";
 import { AdCard } from "@/components/ads/AdCard";
 import { AdModal } from "@/components/ads/AdModal";
@@ -15,16 +16,18 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { DashboardSkeleton } from "@/components/ui/SkeletonLoader";
 import { formatRelative } from "@/lib/utils";
 import type { Ad, CreateAdPayload } from "@/lib/api/ads";
+import { resolveAdStatus } from "@/lib/adSchedule";
 
 const sectionVariants: Variants = {
   hidden: { opacity: 0, y: 12 },
   visible: (i: number) => ({
     opacity: 1, y: 0,
-    transition: { delay: i * 0.06, duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] as any },
+    transition: { delay: i * 0.06, duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] as const },
   }),
 };
 
 export default function AdsPage() {
+  const router = useRouter();
   const [showModal, setShowModal] = useState(false);
   const [editAd, setEditAd] = useState<Ad | null>(null);
   const [deleteAd, setDeleteAd] = useState<Ad | null>(null);
@@ -47,8 +50,14 @@ export default function AdsPage() {
   );
 
   const ads = data?.items ?? [];
-  const liveCount = ads.filter((a) => a.isActive).length;
-  const inactiveCount = ads.filter((a) => !a.isActive).length;
+  const statusCounts = ads.reduce(
+    (c, a) => {
+      c[resolveAdStatus(a)] += 1;
+      return c;
+    },
+    { LIVE: 0, SCHEDULED: 0, ENDED: 0, OFF: 0 }
+  );
+  const notLiveCount = ads.length - statusCounts.LIVE;
   const lastUpdated =
     ads.length > 0
       ? formatRelative(
@@ -82,6 +91,15 @@ export default function AdsPage() {
           title="Advertisements"
           subtitle="Manage in-app ads shown to Partners and Service Providers"
           actions={
+            <>
+            <Button
+              variant="outline"
+              size="sm"
+              icon={<BarChart3 size={14} />}
+              onClick={() => router.push("/ads/stats")}
+            >
+              Ad stats
+            </Button>
             <Button
               variant="primary"
               size="sm"
@@ -90,6 +108,7 @@ export default function AdsPage() {
             >
               New Ad
             </Button>
+            </>
           }
         />
       </motion.div>
@@ -112,15 +131,15 @@ export default function AdsPage() {
         <StatCard
           index={1}
           label="Live Ads"
-          value={liveCount}
-          subtext="visible to users"
+          value={statusCounts.LIVE}
+          subtext="visible to users now"
           accentColor="green"
         />
         <StatCard
           index={2}
-          label="Inactive Ads"
-          value={inactiveCount}
-          subtext="hidden from users"
+          label="Not Live"
+          value={notLiveCount}
+          subtext={`${statusCounts.SCHEDULED} scheduled · ${statusCounts.ENDED} ended · ${statusCounts.OFF} off`}
           accentColor="orange"
         />
         <StatCard

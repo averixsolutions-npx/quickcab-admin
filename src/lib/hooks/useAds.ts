@@ -1,10 +1,21 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import {
   adsApi,
+  type AdStatsParams,
   type CreateAdPayload,
   type UpdateAdPayload,
 } from "@/lib/api/ads";
 import toast from "react-hot-toast";
+
+export function useAdStats(params: AdStatsParams, enabled = true) {
+  return useQuery({
+    queryKey: ["ads", "stats", params],
+    queryFn: () => adsApi.getStats(params),
+    staleTime: 30 * 1000,
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
 
 export function useAds(params: { page?: number; limit?: number; isActive?: string } = {}) {
   return useQuery({

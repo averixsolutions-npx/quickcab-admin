@@ -1,12 +1,13 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Edit2, Trash2, ExternalLink, ImageIcon, MessageCircle } from "lucide-react";
+import { Edit2, Trash2, ExternalLink, ImageIcon, MessageCircle, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/utils";
 import type { Ad } from "@/lib/api/ads";
 import { AD_PLACEMENT_LABELS } from "@/lib/api/ads";
+import { AD_STATUS_META, formatSchedule, resolveAdStatus } from "@/lib/adSchedule";
 import { useToggleAd } from "@/lib/hooks/useAds";
 import toast from "react-hot-toast";
 
@@ -19,6 +20,9 @@ interface AdCardProps {
 
 export function AdCard({ ad, index, onEdit, onDelete }: AdCardProps) {
   const toggleMutation = useToggleAd();
+  const statusCode = resolveAdStatus(ad);
+  const status = AD_STATUS_META[statusCode];
+  const schedule = formatSchedule(ad);
 
   const handleToggle = () => {
     toggleMutation.mutate(
@@ -38,16 +42,16 @@ export function AdCard({ ad, index, onEdit, onDelete }: AdCardProps) {
       transition={{
         delay: index * 0.08,
         duration: 0.35,
-        ease: [0.25, 0.46, 0.45, 0.94] as any,
+        ease: [0.25, 0.46, 0.45, 0.94] as const,
       }}
       className={cn(
         "card relative overflow-hidden transition-all duration-200",
         "hover:border-brand-purple/30 hover:shadow-purple-glow group",
-        !ad.isActive && "opacity-60"
+        statusCode !== "LIVE" && "opacity-60"
       )}
     >
-      {/* Image preview */}
-      <div className="w-full rounded-xl overflow-hidden mb-3" style={{ aspectRatio: "16/9" }}>
+      {/* Image preview — 3:1, cover-cropped like the app banner */}
+      <div className="w-full rounded-xl overflow-hidden mb-3" style={{ aspectRatio: "3/1" }}>
         {ad.imageUrl ? (
           <img
             src={ad.imageUrl}
@@ -69,11 +73,17 @@ export function AdCard({ ad, index, onEdit, onDelete }: AdCardProps) {
         <div className="flex items-center gap-1.5 shrink-0">
           <Badge variant="purple">#{ad.order}</Badge>
           <Badge variant="blue">{AD_PLACEMENT_LABELS[ad.placement ?? "ALL"]}</Badge>
-          <Badge variant={ad.isActive ? "active" : "gray"}>
-            {ad.isActive ? "Live" : "Inactive"}
-          </Badge>
+          <Badge variant={status.variant}>{status.label}</Badge>
         </div>
       </div>
+
+      {/* Schedule (optional) */}
+      {schedule && (
+        <p className="flex items-center gap-1 text-[11px] text-light-text-2 dark:text-dark-text-2">
+          <CalendarDays size={11} className="shrink-0" />
+          {schedule}
+        </p>
+      )}
 
       {/* Title */}
       {ad.title && (

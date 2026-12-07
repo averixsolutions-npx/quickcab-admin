@@ -16,6 +16,8 @@ interface AreaChartProps {
   height?: number;
   color?: string;
   valueLabel?: string;
+  /** Optional formatter for the tooltip value and Y-axis ticks (e.g. percentages). */
+  formatValue?: (value: number) => string;
 }
 
 interface CustomTooltipProps {
@@ -23,21 +25,22 @@ interface CustomTooltipProps {
   payload?: { value: number }[];
   label?: string;
   valueLabel?: string;
+  formatValue?: (value: number) => string;
 }
 
-function CustomTooltip({ active, payload, label, valueLabel = "bookings" }: CustomTooltipProps) {
+function CustomTooltip({ active, payload, label, valueLabel = "bookings", formatValue }: CustomTooltipProps) {
   if (!active || !payload?.length) return null;
   return (
     <div className="bg-white dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl px-3 py-2 shadow-lg text-sm">
       <p className="text-light-text-2 dark:text-dark-text-2 text-[12px] mb-0.5">{label}</p>
       <p className="font-semibold text-light-text dark:text-dark-text">
-        {payload[0].value} {valueLabel}
+        {formatValue ? formatValue(payload[0].value) : payload[0].value} {valueLabel}
       </p>
     </div>
   );
 }
 
-export function AreaChart({ data, height = 220, color = "#5E5CE6", valueLabel }: AreaChartProps) {
+export function AreaChart({ data, height = 220, color = "#5E5CE6", valueLabel, formatValue }: AreaChartProps) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
@@ -69,9 +72,10 @@ export function AreaChart({ data, height = 220, color = "#5E5CE6", valueLabel }:
           tickLine={false}
           axisLine={false}
           allowDecimals={false}
+          tickFormatter={formatValue}
         />
         <Tooltip
-          content={<CustomTooltip valueLabel={valueLabel} />}
+          content={<CustomTooltip valueLabel={valueLabel} formatValue={formatValue} />}
           cursor={{ stroke: color, strokeWidth: 1, strokeDasharray: "4 4" }}
         />
         <Area

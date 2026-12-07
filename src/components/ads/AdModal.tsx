@@ -4,14 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Upload, Loader2, X } from "lucide-react";
+import { Upload, Loader2, X, AlertTriangle } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import { adsApi, AD_PLACEMENTS, AD_PLACEMENT_LABELS } from "@/lib/api/ads";
 import type { Ad, CreateAdPayload } from "@/lib/api/ads";
+import { isoToIstDate, istDayEnd, istDayStart } from "@/lib/adSchedule";
 
 const WA_LABEL_PICKS = ["Chat on WhatsApp", "Contact us", "Book a demo"];
+
+// Soft image checks — warn only, never block the upload.
+const MAX_IMAGE_KB = 300;
+const RATIO_MIN = 2.7; // the app cover-crops to ~3.3:1 (Home/Nearby) and 5:1 (Wallet)
+const RATIO_MAX = 3.4;
 
 // Same rule as the server: 10-digit Indian mobile (6–9 start), optional 91/+91 prefix.
 function isValidWhatsapp(value: string): boolean {
@@ -34,8 +40,17 @@ const adSchema = z
     whatsappNumber: z.string().trim(),
     whatsappLabel: z.string().trim().max(20, "Max 20 characters"),
     whatsappMessage: z.string().trim().max(300, "Max 300 characters"),
+    startDate: z.string(), // "YYYY-MM-DD" (IST) or ""
+    endDate: z.string(),
   })
   .superRefine((d, ctx) => {
+    if (d.startDate && d.endDate && d.endDate < d.startDate) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["endDate"],
+        message: "End date must be on or after the start date",
+      });
+    }
     if (d.whatsappEnabled && !isValidWhatsapp(d.whatsappNumber)) {
       ctx.addIssue({
         code: "custom",
@@ -70,6 +85,8 @@ export function AdModal({ isOpen, onClose, onSubmit, editAd, loading }: AdModalP
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
+  const [sizeWarning, setSizeWarning] = useState<string | null>(null);
+  const [ratioWarning, setRatioWarning] = useState<string | null>(null);
 
   const {
     register,
@@ -82,6 +99,8 @@ export function AdModal({ isOpen, onClose, onSubmit, editAd, loading }: AdModalP
     resolver: zodResolver(adSchema),
   });
   const whatsappEnabled = watch("whatsappEnabled");
+  const startDate = watch("startDate");
+  const endDate = watch("endDate");
 
   useEffect(() => {
     if (editAd) {
@@ -96,6 +115,8 @@ export function AdModal({ isOpen, onClose, onSubmit, editAd, loading }: AdModalP
         whatsappNumber: editAd.whatsappNumber ? editAd.whatsappNumber.replace(/^91/, "") : "",
         whatsappLabel: editAd.whatsappLabel ?? "",
         whatsappMessage: editAd.whatsappMessage ?? "",
+        startDate: isoToIstDate(editAd.startsAt),
+        endDate: isoToIstDate(editAd.endsAt),
       });
       setImageUrl(editAd.imageUrl);
     } else {
@@ -109,11 +130,15 @@ export function AdModal({ isOpen, onClose, onSubmit, editAd, loading }: AdModalP
         whatsappNumber: "",
         whatsappLabel: "",
         whatsappMessage: "",
+        startDate: "",
+        endDate: "",
       });
       setImageUrl("");
     }
     setUploadError(null);
     setImageError(null);
+    setSizeWarning(null);
+    setRatioWarning(null);
   }, [isOpen, editAd, reset]);
 
   const handleClose = () => {
@@ -121,13 +146,40 @@ export function AdModal({ isOpen, onClose, onSubmit, editAd, loading }: AdModalP
     setImageUrl("");
     setUploadError(null);
     setImageError(null);
+    setSizeWarning(null);
+    setRatioWarning(null);
     onClose();
+  };
+
+  const removeImage = () => {
+    setImageUrl("");
+    setSizeWarning(null);
+    setRatioWarning(null);
+  };
+
+  // Runs for new uploads and for the saved image when editing.
+  const handlePreviewLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+    if (!w || !h) return;
+    const ratio = w / h;
+    setRatioWarning(
+      ratio < RATIO_MIN || ratio > RATIO_MAX
+        ? `This image is ${w}×${h} (${ratio.toFixed(2)}:1). The app crops banners to about 3:1 (5:1 on Wallet), so parts of it will be cut off. 1200×400 works best.`
+        : null
+    );
   };
 
   const handleImageUpload = async (file: File) => {
     setIsUploading(true);
     setUploadError(null);
     setImageError(null);
+    setRatioWarning(null);
+    const kb = Math.round(file.size / 1024);
+    setSizeWarning(
+      kb > MAX_IMAGE_KB
+        ? `This file is ${kb} KB. Images over ${MAX_IMAGE_KB} KB load slowly on mobile data — consider compressing it.`
+        : null
+    );
     try {
       const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
       const { uploadUrl, publicUrl } = await adsApi.getPresignedUploadUrl(ext);
@@ -168,6 +220,10 @@ export function AdModal({ isOpen, onClose, onSubmit, editAd, loading }: AdModalP
       whatsappNumber: data.whatsappEnabled ? data.whatsappNumber : null,
       whatsappLabel: data.whatsappEnabled ? data.whatsappLabel || null : null,
       whatsappMessage: data.whatsappEnabled ? data.whatsappMessage || null : null,
+      // Whole IST days, inclusive; built as strings (never toISOString).
+      // Empty → explicit null so the server clears the date.
+      startsAt: istDayStart(data.startDate),
+      endsAt: istDayEnd(data.endDate),
     };
     await onSubmit(payload);
   };
@@ -233,6 +289,44 @@ export function AdModal({ isOpen, onClose, onSubmit, editAd, loading }: AdModalP
           </p>
         </div>
 
+        {/* Schedule (optional) */}
+        <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-sm font-medium text-light-text dark:text-dark-text mb-1.5">
+                Start date{" "}
+                <span className="text-light-text-3 dark:text-dark-text-3 font-normal">(optional)</span>
+              </label>
+              <input
+                {...register("startDate")}
+                type="date"
+                max={endDate || undefined}
+                className="input-base"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-light-text dark:text-dark-text mb-1.5">
+                End date{" "}
+                <span className="text-light-text-3 dark:text-dark-text-3 font-normal">(optional)</span>
+              </label>
+              <input
+                {...register("endDate")}
+                type="date"
+                min={startDate || undefined}
+                className={cn("input-base", errors.endDate && "border-brand-red")}
+              />
+            </div>
+          </div>
+          {errors.endDate ? (
+            <p className="text-xs text-brand-red mt-1">{errors.endDate.message}</p>
+          ) : (
+            <p className="text-[11px] text-light-text-3 dark:text-dark-text-3 mt-1">
+              IST, inclusive: runs from 00:00 on the start date to 23:59 on the end date.
+              Leave empty to run until you turn the ad off. The ad must also be active.
+            </p>
+          )}
+        </div>
+
         {/* Image Upload */}
         <div>
           <label className="block text-sm font-medium text-light-text dark:text-dark-text mb-1.5">
@@ -260,8 +354,10 @@ export function AdModal({ isOpen, onClose, onSubmit, editAd, loading }: AdModalP
               <p className="text-[13px] font-medium text-light-text-2 dark:text-dark-text-2">
                 Click to upload image
               </p>
-              <p className="text-[11px] text-light-text-3 dark:text-dark-text-3">
-                JPG, PNG, WebP supported · Recommended 1200 × 675 (16:9), under 300 KB
+              <p className="text-[11px] text-light-text-3 dark:text-dark-text-3 text-center max-w-md">
+                Banner image 1200x400 (3:1), JPG/PNG/WebP, under 300 KB. Keep important
+                content in the middle: the top corners show the Sponsored tag and close
+                button, the bottom corners show the buttons.
               </p>
             </div>
           )}
@@ -276,15 +372,16 @@ export function AdModal({ isOpen, onClose, onSubmit, editAd, loading }: AdModalP
           )}
 
           {imageUrl && !isUploading && (
-            <div className="relative rounded-xl overflow-hidden" style={{ aspectRatio: "16/9" }}>
+            <div className="relative rounded-xl overflow-hidden" style={{ aspectRatio: "3/1" }}>
               <img
                 src={imageUrl}
                 alt="Ad preview"
                 className="w-full h-full object-cover"
+                onLoad={handlePreviewLoad}
               />
               <button
                 type="button"
-                onClick={() => setImageUrl("")}
+                onClick={removeImage}
                 className="absolute top-2 right-2 w-7 h-7 rounded-lg bg-black/60 flex items-center justify-center text-white hover:bg-black/80 transition-colors"
               >
                 <X size={13} />
@@ -298,6 +395,21 @@ export function AdModal({ isOpen, onClose, onSubmit, editAd, loading }: AdModalP
           {imageError && !uploadError && (
             <p className="text-xs text-brand-red mt-1">{imageError}</p>
           )}
+          {imageUrl && !isUploading && (
+            <p className="text-[11px] text-light-text-3 dark:text-dark-text-3 mt-1">
+              Preview at 3:1. Keep important content in the middle: the top corners show the
+              Sponsored tag and close button, the bottom corners show the buttons.
+            </p>
+          )}
+          {[sizeWarning, ratioWarning].filter(Boolean).map((w) => (
+            <p
+              key={w}
+              className="flex items-start gap-1.5 text-[12px] text-orange-700 dark:text-brand-orange mt-1.5"
+            >
+              <AlertTriangle size={13} className="shrink-0 mt-px" />
+              <span>{w}</span>
+            </p>
+          ))}
         </div>
 
         {/* Title (optional) */}
