@@ -105,10 +105,6 @@ export interface AdStatsParams {
   adId?: string;
 }
 
-// Dev-only: the stats endpoint is not deployed yet. Set
-// NEXT_PUBLIC_ADS_STATS_MOCK=1 in .env.local to use generated sample data.
-export const ADS_STATS_MOCK = process.env.NEXT_PUBLIC_ADS_STATS_MOCK === "1";
-
 export const adsApi = {
   getAllAds: async (params: {
     page?: number;
@@ -152,10 +148,6 @@ export const adsApi = {
   },
 
   getStats: async (params: AdStatsParams): Promise<AdStatsResponse> => {
-    if (ADS_STATS_MOCK) {
-      const { mockAdStats } = await import("./ads-stats.mock");
-      return mockAdStats(params);
-    }
     const response = await apiClient.get<ApiResponse<AdStatsResponse>>("/ads/admin/stats", {
       params,
     });

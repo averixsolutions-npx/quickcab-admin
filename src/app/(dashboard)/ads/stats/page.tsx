@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { useAdStats } from "@/lib/hooks/useAds";
 import {
-  ADS_STATS_MOCK,
   AD_PLACEMENT_LABELS,
   type AdStatsPerAd,
   type AdStatsPerDay,
@@ -224,11 +223,6 @@ export default function AdStatsPage() {
           title="Ad Stats"
           subtitle="Views, taps and click-through rate for in-app ads (IST days)"
         />
-        {ADS_STATS_MOCK && (
-          <p className="-mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] font-medium bg-orange-50 text-orange-700 dark:bg-brand-orange-muted dark:text-brand-orange">
-            Sample data: the stats API is not connected yet (NEXT_PUBLIC_ADS_STATS_MOCK=1)
-          </p>
-        )}
       </motion.div>
 
       {/* ── Filters ── */}
