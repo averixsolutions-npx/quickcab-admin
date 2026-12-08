@@ -329,6 +329,8 @@ export default function AdStatsPage() {
                   label="Views"
                   value={fmtInt(totals.views)}
                   subtext={`${fmtUnique(totals.uniqueViewers)} unique viewers`}
+                  hint="Unique viewers: the number of different people who saw an ad in this range. One person viewing several times counts once. Shows — when the server doesn't report it for the chosen dates or screen."
+                  hintAlign="start"
                   icon={<Eye size={16} />}
                   accentColor="purple"
                   onClick={() => setMetric("views")}
@@ -354,6 +356,7 @@ export default function AdStatsPage() {
                   label="CTR"
                   value={fmtPct(totals.ctr)}
                   subtext="(link + WhatsApp taps) ÷ views"
+                  hint="Click-through rate: link taps plus WhatsApp taps, divided by views. One view can lead to both a link tap and a WhatsApp tap, so with small numbers CTR can go above 100%."
                   icon={<MousePointerClick size={16} />}
                   accentColor="orange"
                   onClick={() => setMetric("ctr")}

@@ -3,11 +3,15 @@
 import { motion } from "framer-motion";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { InfoHint } from "./InfoHint";
 
 interface StatCardProps {
   label: string;
   value: string | number;
   subtext?: string;
+  /** Optional explanation shown in an (i) tooltip next to the label. */
+  hint?: string;
+  hintAlign?: "start" | "center" | "end";
   trend?: "up" | "down" | "neutral";
   trendValue?: string;
   icon?: React.ReactNode;
@@ -39,6 +43,8 @@ export function StatCard({
   label,
   value,
   subtext,
+  hint,
+  hintAlign,
   trend,
   trendValue,
   icon,
@@ -67,8 +73,9 @@ export function StatCard({
     >
       {/* Top row */}
       <div className="flex items-start justify-between mb-3">
-        <p className="text-[13px] font-medium text-light-text-2 dark:text-dark-text-2">
+        <p className="flex items-center gap-1.5 text-[13px] font-medium text-light-text-2 dark:text-dark-text-2">
           {label}
+          {hint && <InfoHint text={hint} align={hintAlign} />}
         </p>
         {icon && (
           <div
