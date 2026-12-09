@@ -18,6 +18,8 @@ interface ProviderFiltersProps {
   city: string;
   onCityChange: (v: string) => void;
   cities: { city: string; count: number }[];
+  online: string; // "" | "true" | "false"
+  onOnlineChange: (v: string) => void;
   onClearFilters: () => void;
   onExport: () => void;
   isExporting?: boolean;
@@ -36,6 +38,11 @@ const KYC_STATUS_OPTIONS = [
   { value: "PENDING",  label: "KYC Pending" },
   { value: "APPROVED", label: "KYC Approved" },
   { value: "REJECTED", label: "KYC Rejected" },
+];
+
+const ONLINE_OPTIONS = [
+  { value: "true",  label: "Online" },
+  { value: "false", label: "Offline" },
 ];
 
 const CATEGORY_OPTIONS = [
@@ -60,6 +67,8 @@ export function ProviderFilters({
   city,
   onCityChange,
   cities,
+  online,
+  onOnlineChange,
   onClearFilters,
   onExport,
   isExporting,
@@ -91,6 +100,15 @@ export function ProviderFilters({
         className="sm:w-40"
       />
 
+      {/* Go Online filter (All / Online / Offline) */}
+      <FilterSelect
+        value={online}
+        onChange={onOnlineChange}
+        options={ONLINE_OPTIONS}
+        placeholder="All"
+        className="sm:w-32"
+      />
+
       {/* Category filter */}
       <FilterSelect
         value={category}
@@ -112,7 +130,7 @@ export function ProviderFilters({
         className="sm:w-44"
       />
 
-      {(status || kycStatus || category || city || search) && (
+      {(status || kycStatus || category || city || online || search) && (
         <Button variant="ghost" size="sm" onClick={onClearFilters}>
           Clear filters
         </Button>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { useDashboardStats } from "@/lib/hooks/useDashboard";
 import { StatCards } from "@/components/dashboard/StatCards";
@@ -75,7 +76,8 @@ export default function DashboardPage() {
             {getGreeting()}, Admin — here&apos;s what&apos;s happening today
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-start gap-3">
+          <div className="flex flex-col items-end gap-1.5">
           {onlineCount !== undefined && (
             <div
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-50 dark:bg-brand-green-muted border border-green-200 dark:border-brand-green/20"
@@ -92,6 +94,33 @@ export default function DashboardPage() {
               </span>
             </div>
           )}
+          {/* providersOnline of providersTotal: server counts on provider_profiles */}
+          {typeof stats.providersOnline === "number" && typeof stats.providersTotal === "number" && (
+            <Link
+              href="/providers?online=true"
+              className="text-[12px] text-light-text-2 dark:text-dark-text-2 hover:text-brand-purple transition-colors"
+            >
+              Providers online:{" "}
+              <span className="font-semibold text-light-text dark:text-dark-text">
+                {stats.providersOnline.toLocaleString("en-IN")}
+              </span>{" "}
+              of {stats.providersTotal.toLocaleString("en-IN")}
+            </Link>
+          )}
+          {/* partnersAvailableNow: ACTIVE availabilities with expiresAt > now (server count) */}
+          {typeof stats.partnersAvailableNow === "number" && (
+            <Link
+              href="/partner-availability"
+              className="text-[12px] text-light-text-2 dark:text-dark-text-2 hover:text-brand-purple transition-colors"
+            >
+              Partners available now:{" "}
+              <span className="font-semibold text-light-text dark:text-dark-text">
+                {stats.partnersAvailableNow.toLocaleString("en-IN")}
+              </span>{" "}
+              of {stats.partners.total.toLocaleString("en-IN")}
+            </Link>
+          )}
+          </div>
           <Button
             variant="ghost"
             size="sm"

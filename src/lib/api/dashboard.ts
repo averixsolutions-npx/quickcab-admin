@@ -40,6 +40,11 @@ export interface DashboardStats {
   };
   generatedAt: string;
   onlineUsersCount: number;
+  // Count of provider_profiles with isOnline = true, out of all provider_profiles.
+  providersOnline: number;
+  providersTotal: number;
+  // partner_availabilities with status ACTIVE and expiresAt > now.
+  partnersAvailableNow: number;
 }
 
 export interface ActiveUsersDailyPoint {

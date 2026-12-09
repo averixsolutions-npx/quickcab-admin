@@ -56,6 +56,9 @@ function ProvidersPageContent() {
   const category   = searchParams.get("category")   ?? "";
   const city       = searchParams.get("city")       ?? "";
   const datePreset = searchParams.get("datePreset") ?? "";
+  const rawOnline  = searchParams.get("online")     ?? "";
+  const online     = rawOnline === "true" || rawOnline === "false" ? rawOnline : "";
+  const isOnline   = online ? online === "true" : undefined;
 
   const searchParamsRef = useRef(searchParams);
   searchParamsRef.current = searchParams;
@@ -82,7 +85,7 @@ function ProvidersPageContent() {
   const cities = citiesData ?? [];
 
   const { data, isLoading } = useQuery({
-    queryKey: ["providers", { page, search, status, kycStatus, category, city, datePreset }],
+    queryKey: ["providers", { page, search, status, kycStatus, category, city, online, datePreset }],
     queryFn: () =>
       providersApi.getAll({
         page,
@@ -92,6 +95,7 @@ function ProvidersPageContent() {
         kycStatus: (kycStatus as "NOT_SUBMITTED" | "IN_PROGRESS" | "PENDING" | "APPROVED" | "REJECTED") || undefined,
         category: (category as ServiceProviderCategory) || undefined,
         city: city || undefined,
+        isOnline,
         ...getDateRange(datePreset),
       }),
   });
@@ -117,7 +121,8 @@ function ProvidersPageContent() {
   const handleKycStatusChange = useCallback((v: string) => updateParams({ kycStatus: v, page: "1" }), [updateParams]);
   const handleCategoryChange = useCallback((v: string) => updateParams({ category: v, page: "1" }), [updateParams]);
   const handleCityChange     = useCallback((v: string) => updateParams({ city: v,     page: "1" }), [updateParams]);
-  const handleClearFilters   = useCallback(() => updateParams({ status: "", kycStatus: "", category: "", city: "", datePreset: "", search: "", page: "1" }), [updateParams]);
+  const handleOnlineChange   = useCallback((v: string) => updateParams({ online: v,   page: "1" }), [updateParams]);
+  const handleClearFilters   = useCallback(() => updateParams({ status: "", kycStatus: "", category: "", city: "", online: "", datePreset: "", search: "", page: "1" }), [updateParams]);
 
   const handleSuspendConfirm = async (formData: SuspendPartnerPayload) => {
     if (!suspendTarget) return;
@@ -176,6 +181,7 @@ function ProvidersPageContent() {
         kycStatus: (kycStatus as "NOT_SUBMITTED" | "IN_PROGRESS" | "PENDING" | "APPROVED" | "REJECTED") || undefined,
         category: (category as ServiceProviderCategory) || undefined,
         city: city || undefined,
+        isOnline,
         ...getDateRange(datePreset),
       };
 
@@ -251,7 +257,7 @@ function ProvidersPageContent() {
           value={(pagination?.total ?? 0).toLocaleString("en-IN")}
           icon={<Wrench size={16} />}
           accentColor="purple"
-          onClick={() => updateParams({ status: "", kycStatus: "", category: "", city: "", datePreset: "", page: "1" })}
+          onClick={() => updateParams({ status: "", kycStatus: "", category: "", city: "", online: "", datePreset: "", page: "1" })}
         />
         <StatCard
           index={1}
@@ -299,6 +305,8 @@ function ProvidersPageContent() {
           city={city}
           onCityChange={handleCityChange}
           cities={cities}
+          online={online}
+          onOnlineChange={handleOnlineChange}
           onClearFilters={handleClearFilters}
           onExport={handleExport}
           isExporting={isExporting}

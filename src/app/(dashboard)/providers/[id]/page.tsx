@@ -35,7 +35,7 @@ import { SuspendModal } from "@/components/partners/SuspendModal";
 import { BlockModal } from "@/components/partners/BlockModal";
 import { DeleteProviderModal } from "@/components/providers/DeleteProviderModal";
 import { Avatar } from "@/components/ui/Avatar";
-import { Badge, StatusBadge } from "@/components/ui/Badge";
+import { Badge, StatusBadge, OnlineBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { DashboardSkeleton, TableRowSkeleton } from "@/components/ui/SkeletonLoader";
@@ -485,8 +485,8 @@ export default function ProviderDetailPage() {
               {category && (
                 <Badge variant="purple">{CATEGORY_LABELS[category]}</Badge>
               )}
-              {provider.providerProfile?.isOnline && (
-                <Badge variant="green" dot pulse>Online</Badge>
+              {provider.providerProfile && (
+                <OnlineBadge isOnline={provider.providerProfile.isOnline} />
               )}
             </div>
 

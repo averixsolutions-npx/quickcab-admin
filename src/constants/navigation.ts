@@ -17,6 +17,7 @@ import {
   ArrowUpCircle,
   UserX,
   ClipboardCheck,
+  CalendarClock,
   type LucideIcon,
 } from "lucide-react";
 import type { AdminRole } from "@/lib/permissions";
@@ -44,6 +45,11 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Partners",
     href: "/partners",
     icon: Users,
+  },
+  {
+    label: "Available Partners",
+    href: "/partner-availability",
+    icon: CalendarClock,
   },
   {
     label: "Service Providers",

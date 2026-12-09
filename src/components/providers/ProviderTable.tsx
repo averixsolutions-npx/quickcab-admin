@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { Avatar } from "@/components/ui/Avatar";
-import { StatusBadge, Badge } from "@/components/ui/Badge";
+import { StatusBadge, Badge, OnlineBadge } from "@/components/ui/Badge";
 import { TableRowSkeleton } from "@/components/ui/SkeletonLoader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
@@ -166,6 +166,7 @@ export function ProviderTable({
               <th>Contact & Location</th>
               <th>Business</th>
               <th>Status</th>
+              <th>Availability</th>
               <th>KYC</th>
               <th>Wallet</th>
               <th>Joined</th>
@@ -175,11 +176,11 @@ export function ProviderTable({
           <tbody>
             {isLoading ? (
               Array.from({ length: 8 }).map((_, i) => (
-                <TableRowSkeleton key={i} cols={9} />
+                <TableRowSkeleton key={i} cols={10} />
               ))
             ) : providers.length === 0 ? (
               <tr>
-                <td colSpan={9}>
+                <td colSpan={10}>
                   <EmptyState
                     title="No service providers found"
                     description="Try adjusting your search or filters"
@@ -269,6 +270,15 @@ export function ProviderTable({
                   {/* Status */}
                   <td>
                     <StatusBadge status={provider.status} />
+                  </td>
+
+                  {/* Go Online status */}
+                  <td>
+                    {provider.providerProfile ? (
+                      <OnlineBadge isOnline={provider.providerProfile.isOnline} />
+                    ) : (
+                      <span className="text-[12px] text-light-text-3 dark:text-dark-text-3">—</span>
+                    )}
                   </td>
 
                   {/* KYC status */}

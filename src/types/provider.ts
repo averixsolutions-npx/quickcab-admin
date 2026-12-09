@@ -74,6 +74,8 @@ export interface ProviderListFilters {
   kycStatus?: "NOT_SUBMITTED" | "IN_PROGRESS" | "PENDING" | "APPROVED" | "REJECTED";
   category?: ServiceProviderCategory;
   city?: string;
+  // Server filters on providerProfile.isOnline; omit for all providers.
+  isOnline?: boolean;
   dateFrom?: string;
   dateTo?: string;
 }

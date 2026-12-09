@@ -140,3 +140,12 @@ export function StatusBadge({ status }: { status: string }) {
     </Badge>
   );
 }
+
+// ─── Provider "Go Online" Badge ───────────────────────────
+export function OnlineBadge({ isOnline }: { isOnline: boolean }) {
+  return isOnline ? (
+    <Badge variant="green" dot pulse>Online</Badge>
+  ) : (
+    <Badge variant="gray" dot>Offline</Badge>
+  );
+}

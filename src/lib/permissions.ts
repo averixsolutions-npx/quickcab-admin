@@ -3,6 +3,7 @@ export type AdminRole = "SUPERADMIN" | "SUBADMIN";
 export const ROUTE_PERMISSIONS: Record<string, AdminRole[]> = {
   "/": ["SUPERADMIN", "SUBADMIN"],
   "/partners": ["SUPERADMIN", "SUBADMIN"],
+  "/partner-availability": ["SUPERADMIN", "SUBADMIN"],
   "/providers": ["SUPERADMIN", "SUBADMIN"],
   "/kyc": ["SUPERADMIN", "SUBADMIN"],
   "/kyc-approval-tracker": ["SUPERADMIN", "SUBADMIN"],
