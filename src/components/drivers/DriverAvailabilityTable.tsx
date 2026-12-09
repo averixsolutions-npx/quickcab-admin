@@ -256,7 +256,8 @@ export function DriverAvailabilityTable({
         </table>
       </div>
 
-      {!isLoading && rows.length > 0 && (
+      {/* Pagination renders nothing for one page; skip its bordered footer too. */}
+      {!isLoading && rows.length > 0 && totalPages > 1 && (
         <div className="px-5 py-4 border-t border-light-border dark:border-dark-border">
           <Pagination
             page={page}

@@ -54,9 +54,9 @@ function DriverAvailabilityPageContent() {
 
   // SearchInput re-runs onSearch whenever the callback changes, so the
   // callbacks below must stay stable: read the latest params from a ref.
-  const searchParamsRef = useRef(searchParams);
+  const searchParamsRef = useRef(new URLSearchParams(searchParams.toString()));
   useEffect(() => {
-    searchParamsRef.current = searchParams;
+    searchParamsRef.current = new URLSearchParams(searchParams.toString());
   }, [searchParams]);
 
   // Bumped by "Clear filters" to remount SearchInput, which keeps its own text.
@@ -68,6 +68,9 @@ function DriverAvailabilityPageContent() {
       if (v) params.set(k, v);
       else params.delete(k);
     });
+    // Update the ref now, not after the URL lands: a SearchInput remounted by
+    // "Clear filters" reports "" on mount and must see the cleared params.
+    searchParamsRef.current = params;
     router.replace(`?${params.toString()}`);
   }, [router]);
 
@@ -116,7 +119,9 @@ function DriverAvailabilityPageContent() {
             key={searchKey}
             placeholder="Search by name or mobile..."
             onSearch={handleSearch}
-            defaultValue={search}
+            // Only "Clear filters" remounts it, in the same render as the URL
+            // update, so `search` is still the old value then: start empty.
+            defaultValue={searchKey === 0 ? search : ""}
             className="sm:w-64"
           />
           <FilterSelect
