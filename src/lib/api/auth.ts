@@ -29,6 +29,10 @@ export const authApi = {
     if (!data) {
       throw new Error("Unexpected response structure from server");
     }
+    // Never store a missing token or let the page treat this as a login.
+    if (!data.accessToken) {
+      throw new Error("Login failed: no access token received from server");
+    }
 
     const { accessToken, refreshToken } = data;
     tokenStorage.setTokens(accessToken, refreshToken);
