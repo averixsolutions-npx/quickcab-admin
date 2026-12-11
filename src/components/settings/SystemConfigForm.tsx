@@ -328,7 +328,7 @@ export function AppVersionCard() {
             <p className="text-[11px] font-semibold text-light-text-3 dark:text-dark-text-3 uppercase tracking-wide mb-3">
               Current Live Status
             </p>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <p className="text-[11px] text-light-text-3 dark:text-dark-text-3">Latest Version</p>
                 <p className="text-[18px] font-bold text-light-text dark:text-dark-text font-mono mt-0.5">

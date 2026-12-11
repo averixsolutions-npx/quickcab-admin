@@ -37,11 +37,18 @@ export function Pagination({
   };
 
   const pages = getPages();
+  // Phones (below md) show only prev, current ±1 and next; md and up keep the full list.
+  const nearCurrent = (p: number) => Math.abs(p - page) <= 1;
   const start = total && limit ? (page - 1) * limit + 1 : undefined;
   const end = total && limit ? Math.min(page * limit, total) : undefined;
 
   return (
-    <div className={cn("flex items-center justify-between", className)}>
+    <div
+      className={cn(
+        "flex flex-col items-start gap-2 md:flex-row md:items-center md:justify-between md:gap-0",
+        className
+      )}
+    >
       {/* Count label */}
       {total !== undefined && (
         <p className="text-[13px] text-light-text-2 dark:text-dark-text-2">
@@ -57,13 +64,13 @@ export function Pagination({
       )}
 
       {/* Page buttons */}
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         {/* Prev */}
         <button
           onClick={() => onPageChange(page - 1)}
           disabled={page === 1}
           className={cn(
-            "w-8 h-8 rounded-lg flex items-center justify-center",
+            "w-8 h-8 min-w-10 min-h-10 md:min-w-0 md:min-h-0 rounded-lg flex items-center justify-center",
             "border border-light-border dark:border-dark-border",
             "text-light-text-2 dark:text-dark-text-2",
             "hover:bg-light-surface-2 dark:hover:bg-dark-surface",
@@ -79,7 +86,7 @@ export function Pagination({
           p === "..." ? (
             <span
               key={`ellipsis-${i}`}
-              className="w-8 h-8 flex items-center justify-center text-[13px] text-light-text-3 dark:text-dark-text-3"
+              className="hidden md:flex w-8 h-8 items-center justify-center text-[13px] text-light-text-3 dark:text-dark-text-3"
             >
               …
             </span>
@@ -88,7 +95,8 @@ export function Pagination({
               key={p}
               onClick={() => onPageChange(p as number)}
               className={cn(
-                "w-8 h-8 rounded-lg flex items-center justify-center text-[13px] font-medium",
+                "w-8 h-8 min-w-10 min-h-10 md:min-w-0 md:min-h-0 rounded-lg items-center justify-center text-[13px] font-medium",
+                nearCurrent(p as number) ? "flex" : "hidden md:flex",
                 "transition-all duration-150",
                 p === page
                   ? "bg-brand-purple text-white shadow-purple-glow"
@@ -105,7 +113,7 @@ export function Pagination({
           onClick={() => onPageChange(page + 1)}
           disabled={page === totalPages}
           className={cn(
-            "w-8 h-8 rounded-lg flex items-center justify-center",
+            "w-8 h-8 min-w-10 min-h-10 md:min-w-0 md:min-h-0 rounded-lg flex items-center justify-center",
             "border border-light-border dark:border-dark-border",
             "text-light-text-2 dark:text-dark-text-2",
             "hover:bg-light-surface-2 dark:hover:bg-dark-surface",
