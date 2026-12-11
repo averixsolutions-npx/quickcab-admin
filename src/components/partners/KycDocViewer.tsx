@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   X, ZoomIn, ZoomOut, RotateCw, Download, FileX, CheckCircle, XCircle,
   AlertCircle, RefreshCw, Upload, Loader2, ChevronLeft, ChevronRight,
+  ChevronDown, ChevronUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -395,6 +396,24 @@ export function KycDocViewer({
   const dragStartRef = useState({ x: 0, y: 0, panX: 0, panY: 0 })[0];
   const [showRejectPanel, setShowRejectPanel] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
+  // Mobile-only "Verify against document" panel. Starts expanded each time the
+  // viewer opens; the admin's choice sticks while navigating between pages.
+  const [detailsCollapsed, setDetailsCollapsed] = useState(false);
+  // While the Reject panel is open the details auto-collapse to make room; this
+  // separate flag means closing the panel restores the admin's own choice above.
+  const [detailsCollapsedInReject, setDetailsCollapsedInReject] = useState(true);
+  const detailsIsCollapsed = showRejectPanel ? detailsCollapsedInReject : detailsCollapsed;
+  const toggleDetails = () => {
+    if (showRejectPanel) setDetailsCollapsedInReject((c) => !c);
+    else setDetailsCollapsed((c) => !c);
+  };
+  const openRejectPanel = () => {
+    setDetailsCollapsedInReject(true);
+    setShowRejectPanel(true);
+  };
+  // Active pointers (touch / pen / mouse) for pinch-to-zoom.
+  const pointersRef = React.useRef(new Map<number, { x: number; y: number }>());
+  const pinchRef = React.useRef<{ dist: number; zoom: number } | null>(null);
 
   // Only documents that actually have an uploaded image can be viewed/navigated.
   const viewableDocs = docs.filter((d) => !!d.url);
@@ -413,6 +432,7 @@ export function KycDocViewer({
     resetView();
     setShowRejectPanel(false);
     setRejectReason("");
+    setDetailsCollapsed(false);
   };
 
   const closeLightbox = () => {
@@ -474,25 +494,59 @@ export function KycDocViewer({
     setCardRejectReason("");
   };
 
-  // ── Drag-to-pan ─────────────────────────────────────────
-  const handlePointerDown = (e: React.PointerEvent) => {
-    if (zoom <= 1) return; // only pan when zoomed in
+  // ── Drag-to-pan + two-finger pinch-to-zoom ─────────────
+  const pointerDistance = () => {
+    const [a, b] = Array.from(pointersRef.current.values());
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+
+  const startDrag = (x: number, y: number) => {
     setIsDragging(true);
-    dragStartRef.x = e.clientX;
-    dragStartRef.y = e.clientY;
+    dragStartRef.x = x;
+    dragStartRef.y = y;
     dragStartRef.panX = pan.x;
     dragStartRef.panY = pan.y;
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointersRef.current.size === 2) {
+      // Second finger down → switch from panning to pinching.
+      setIsDragging(false);
+      pinchRef.current = { dist: pointerDistance() || 1, zoom };
+      (e.target as Element).setPointerCapture?.(e.pointerId);
+      return;
+    }
+    if (pointersRef.current.size > 2) return;
+    if (zoom <= 1) return; // only pan when zoomed in
+    startDrag(e.clientX, e.clientY);
     (e.target as Element).setPointerCapture?.(e.pointerId);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
+    if (pointersRef.current.has(e.pointerId)) {
+      pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (pinchRef.current && pointersRef.current.size >= 2) {
+      applyZoom(pinchRef.current.zoom * (pointerDistance() / pinchRef.current.dist));
+      return;
+    }
     if (!isDragging) return;
     const dx = e.clientX - dragStartRef.x;
     const dy = e.clientY - dragStartRef.y;
     setPan({ x: dragStartRef.panX + dx, y: dragStartRef.panY + dy });
   };
 
-  const handlePointerUp = () => setIsDragging(false);
+  const handlePointerUp = (e: React.PointerEvent) => {
+    pointersRef.current.delete(e.pointerId);
+    setIsDragging(false);
+    if (pointersRef.current.size < 2 && pinchRef.current) {
+      pinchRef.current = null;
+      // One finger still down after a pinch → keep panning from where it is.
+      const [rest] = Array.from(pointersRef.current.values());
+      if (rest && zoom > 1) startDrag(rest.x, rest.y);
+    }
+  };
 
   // Reset pan whenever zoom returns to 100% so the image re-centers.
   const applyZoom = (next: number) => {
@@ -514,7 +568,7 @@ export function KycDocViewer({
       else if (e.key === "ArrowRight") goNext();
       else if (e.key === "ArrowLeft") goPrev();
       else if (e.key.toLowerCase() === "a" && currentDoc?.status !== "APPROVED") handleApproveCurrent();
-      else if (e.key.toLowerCase() === "r" && currentDoc?.status !== "REJECTED") setShowRejectPanel(true);
+      else if (e.key.toLowerCase() === "r" && currentDoc?.status !== "REJECTED") openRejectPanel();
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
@@ -550,7 +604,7 @@ export function KycDocViewer({
       {/* Full-screen Lightbox — zoom · rotate · drag-to-pan · inline approve/reject · nav */}
       <AnimatePresence>
         {currentDoc && lightboxIndex !== null && (
-          <div className="fixed inset-0 z-50 flex flex-col select-none bg-black">
+          <div className="fixed inset-0 z-50 flex flex-col select-none bg-black h-dvh md:h-auto">
             {/* Backdrop (click empty toolbar area or Esc to close — image drag doesn't close) */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -559,13 +613,110 @@ export function KycDocViewer({
               className="absolute inset-0 bg-black"
             />
 
-            {/* Toolbar */}
+            {/* Mobile toolbar (< md) — two rows, 40px tap targets */}
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
-              className="relative z-10 flex items-center justify-between gap-2 px-4 py-3 bg-white/5 backdrop-blur-sm"
+              className="relative z-10 md:hidden shrink-0 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 space-y-1.5 bg-white/5 backdrop-blur-sm"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="flex-1 min-w-0 pl-1 text-white text-[14px] font-semibold truncate">
+                  {currentDoc.label}
+                </span>
+                {currentDoc.status === "APPROVED" && (
+                  <CheckCircle size={16} className="shrink-0 text-brand-green" aria-label="Approved" />
+                )}
+                {currentDoc.status === "REJECTED" && (
+                  <XCircle size={16} className="shrink-0 text-brand-red" aria-label="Rejected" />
+                )}
+                <span className="shrink-0 text-white/60 text-[13px] font-mono whitespace-nowrap">
+                  {lightboxIndex + 1} / {viewableDocs.length}
+                </span>
+                <button
+                  onClick={closeLightbox}
+                  className="shrink-0 w-10 h-10 rounded-lg bg-white/10 active:bg-red-500/50 flex items-center justify-center text-white"
+                  title="Close (Esc)"
+                  aria-label="Close viewer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="flex items-center justify-between">
+                <button
+                  onClick={goPrev}
+                  disabled={lightboxIndex === 0}
+                  className="w-10 h-10 rounded-lg bg-white/10 active:bg-white/25 disabled:opacity-30 flex items-center justify-center text-white"
+                  title="Previous (←)"
+                  aria-label="Previous document"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <button
+                  onClick={goNext}
+                  disabled={lightboxIndex === viewableDocs.length - 1}
+                  className="w-10 h-10 rounded-lg bg-white/10 active:bg-white/25 disabled:opacity-30 flex items-center justify-center text-white"
+                  title="Next (→)"
+                  aria-label="Next document"
+                >
+                  <ChevronRight size={18} />
+                </button>
+                <button
+                  onClick={() => applyZoom(zoom - 0.1)}
+                  className="w-10 h-10 rounded-lg bg-white/10 active:bg-white/25 flex items-center justify-center text-white"
+                  title="Zoom out"
+                  aria-label="Zoom out"
+                >
+                  <ZoomOut size={17} />
+                </button>
+                <span className="w-11 text-center text-white/70 text-[12px] font-mono">
+                  {Math.round(zoom * 100)}%
+                </span>
+                <button
+                  onClick={() => applyZoom(zoom + 0.1)}
+                  className="w-10 h-10 rounded-lg bg-white/10 active:bg-white/25 flex items-center justify-center text-white"
+                  title="Zoom in"
+                  aria-label="Zoom in"
+                >
+                  <ZoomIn size={17} />
+                </button>
+                <button
+                  onClick={() => setRotation((p) => (p + 90) % 360)}
+                  className="w-10 h-10 rounded-lg bg-white/10 active:bg-white/25 flex items-center justify-center text-white"
+                  title="Rotate 90°"
+                  aria-label="Rotate 90 degrees"
+                >
+                  <RotateCw size={17} />
+                </button>
+                <button
+                  onClick={resetView}
+                  className="min-w-10 h-10 px-1.5 rounded-lg bg-white/10 active:bg-white/25 text-white/80 text-[12px] font-medium"
+                  aria-label="Reset zoom and rotation"
+                >
+                  Reset
+                </button>
+                <a
+                  href={currentDoc.url!}
+                  download
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-10 h-10 rounded-lg bg-white/10 active:bg-white/25 flex items-center justify-center text-white"
+                  title="Download"
+                  aria-label="Download document"
+                >
+                  <Download size={17} />
+                </a>
+              </div>
+            </motion.div>
+
+            {/* Toolbar (md and up) */}
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+              className="relative z-10 hidden md:flex items-center justify-between gap-2 px-4 py-3 bg-white/5 backdrop-blur-sm"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <span className="text-white text-[13px] font-semibold truncate max-w-[200px]">
@@ -665,16 +816,21 @@ export function KycDocViewer({
 
             {/* Image viewport — full remaining screen, drag-to-pan when zoomed */}
             <div
-              className="relative z-10 flex-1 overflow-hidden"
-              style={{ cursor: zoom > 1 ? (isDragging ? "grabbing" : "grab") : "default" }}
+              className="relative z-10 flex-1 min-h-0 overflow-hidden"
+              style={{
+                cursor: zoom > 1 ? (isDragging ? "grabbing" : "grab") : "default",
+                // We handle pinch/pan ourselves; stop the browser zooming the page.
+                touchAction: "none",
+              }}
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
               onPointerLeave={handlePointerUp}
               onWheel={(e) => applyZoom(zoom + (e.deltaY < 0 ? 0.1 : -0.1))}
             >
               {(currentDoc.fieldKey === "aadhaarFront" || currentDoc.fieldKey === "aadhaarBack") && (
-                <div className="absolute top-4 left-4 z-20 rounded-xl bg-black/85 backdrop-blur-md border border-white/20 shadow-[0_4px_24px_rgba(0,0,0,0.6)] px-5 py-4 pointer-events-none max-w-[300px]">
+                <div className="hidden md:block absolute top-4 left-4 z-20 rounded-xl bg-black/85 backdrop-blur-md border border-white/20 shadow-[0_4px_24px_rgba(0,0,0,0.6)] px-5 py-4 pointer-events-none max-w-[300px]">
                   <p className="text-white/60 text-[11px] font-semibold tracking-wide uppercase mb-3">
                     Verify against document
                   </p>
@@ -712,13 +868,13 @@ export function KycDocViewer({
                   </div>
                 </div>
               )}
-              <div className="w-full h-full flex items-center justify-center">
+              <div className="w-full h-full flex items-center justify-center p-2 md:p-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={currentDoc.url!}
                   alt={currentDoc.label}
                   draggable={false}
-                  className="select-none max-w-[92vw] max-h-[92vh] object-contain"
+                  className="select-none w-full h-full md:w-auto md:h-auto md:max-w-[92vw] md:max-h-[92vh] object-contain"
                   style={{
                     transform: `translate(${pan.x}px, ${pan.y}px) rotate(${rotation}deg) scale(${zoom})`,
                     transition: isDragging ? "none" : "transform 0.15s ease",
@@ -728,21 +884,112 @@ export function KycDocViewer({
               </div>
             </div>
 
-            {/* Inline Approve / Reject bar (hidden once this doc is approved) */}
+            {/* Mobile "Verify against document" panel (< md) — below the image, never over it */}
+            {(currentDoc.fieldKey === "aadhaarFront" || currentDoc.fieldKey === "aadhaarBack") && (
+              <div className="relative z-10 md:hidden shrink-0 border-t border-white/10 bg-neutral-900 px-3 py-2 select-text">
+                <div className="flex items-center gap-2">
+                  {detailsIsCollapsed ? (
+                    <p className="flex-1 min-w-0 truncate text-[14px] text-white/95">
+                      <span className="font-medium">{subjectName || "—"}</span>
+                      <span className="text-white/40"> · </span>
+                      <span className="font-mono font-bold tracking-wide">
+                        {formatAadhaarNumber(aadhaarNumber) || "—"}
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="flex-1 text-white/60 text-[11px] font-semibold tracking-wide uppercase">
+                      Verify against document
+                    </p>
+                  )}
+                  <button
+                    onClick={toggleDetails}
+                    className="shrink-0 w-10 h-10 -mr-1 rounded-lg bg-white/10 active:bg-white/25 flex items-center justify-center text-white select-none"
+                    aria-expanded={!detailsIsCollapsed}
+                    aria-label={detailsIsCollapsed ? "Show details" : "Hide details"}
+                  >
+                    {detailsIsCollapsed ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                  </button>
+                </div>
+                {!detailsIsCollapsed && (
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 pb-1">
+                    <div className="min-w-0">
+                      <dt className="text-white/55 text-[12px]">Name</dt>
+                      <dd className="text-white/95 text-[14px] font-medium break-words">{subjectName || "—"}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-white/55 text-[12px]">Mobile</dt>
+                      <dd className="text-white/95 text-[14px] font-mono break-words">{subjectMobile || "—"}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-white/55 text-[12px]">DOB</dt>
+                      <dd className="text-white/95 text-[14px]">{subjectDob || "—"}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-white/55 text-[12px]">Role</dt>
+                      <dd className="text-white/95 text-[14px]">{subjectRole || "—"}</dd>
+                    </div>
+                    <div className="col-span-2 min-w-0">
+                      <dt className="text-white/55 text-[12px]">Aadhaar</dt>
+                      <dd className="text-white text-[16px] font-mono font-bold tracking-wider">
+                        {formatAadhaarNumber(aadhaarNumber) || "—"}
+                      </dd>
+                    </div>
+                  </dl>
+                )}
+              </div>
+            )}
+
+            {/* Mobile Approve / Reject bar (< md) — full width, 48px, safe-area aware */}
+            {!showRejectPanel && currentDoc.status !== "APPROVED" && (onApproveDoc || onRejectDoc) && (
+              <div
+                className="relative z-10 md:hidden shrink-0 flex gap-2 px-3 pt-3 bg-white/5 backdrop-blur-sm"
+                style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
+              >
+                {onRejectDoc && currentDoc.status !== "REJECTED" && (
+                  <button
+                    onClick={() => openRejectPanel()}
+                    disabled={loading}
+                    className="flex-1 h-12 flex items-center justify-center gap-2 rounded-xl text-[15px] font-semibold text-brand-red bg-brand-red-muted border border-brand-red/20 active:bg-red-100 transition-colors disabled:opacity-50"
+                  >
+                    <XCircle size={17} /> Reject <span className="text-white/30 font-normal [@media(hover:none)]:hidden">(R)</span>
+                  </button>
+                )}
+                {onApproveDoc && (
+                  <button
+                    onClick={handleApproveCurrent}
+                    disabled={loading}
+                    className="flex-1 h-12 flex items-center justify-center gap-2 rounded-xl text-[15px] font-semibold text-white bg-brand-purple active:bg-brand-purple-dark shadow-purple-glow transition-colors disabled:opacity-50"
+                  >
+                    <CheckCircle size={17} /> Approve <span className="text-white/50 font-normal [@media(hover:none)]:hidden">(A)</span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Mobile: no action bar (doc approved / no handlers) → still clear the home indicator */}
+            {!showRejectPanel && !(currentDoc.status !== "APPROVED" && (onApproveDoc || onRejectDoc)) && (
+              <div
+                className="md:hidden shrink-0"
+                data-testid="kyc-safe-area-spacer"
+                style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+              />
+            )}
+
+            {/* Inline Approve / Reject bar, md and up (hidden once this doc is approved) */}
             {!showRejectPanel && currentDoc.status !== "APPROVED" && (onApproveDoc || onRejectDoc) && (
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 10 }}
-                className="relative z-10 flex items-center justify-center gap-3 px-4 py-4 bg-white/5 backdrop-blur-sm"
+                className="relative z-10 hidden md:flex items-center justify-center gap-3 px-4 py-4 bg-white/5 backdrop-blur-sm"
               >
                 {onRejectDoc && currentDoc.status !== "REJECTED" && (
                   <button
-                    onClick={() => setShowRejectPanel(true)}
+                    onClick={() => openRejectPanel()}
                     disabled={loading}
                     className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-semibold text-brand-red bg-brand-red-muted border border-brand-red/20 hover:bg-red-100 transition-colors disabled:opacity-50"
                   >
-                    <XCircle size={15} /> Reject <span className="text-white/30 font-normal">(R)</span>
+                    <XCircle size={15} /> Reject <span className="text-white/30 font-normal [@media(hover:none)]:hidden">(R)</span>
                   </button>
                 )}
                 {onApproveDoc && (
@@ -751,7 +998,7 @@ export function KycDocViewer({
                     disabled={loading}
                     className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-semibold text-white bg-brand-purple hover:bg-brand-purple-dark shadow-purple-glow transition-colors disabled:opacity-50"
                   >
-                    <CheckCircle size={15} /> Approve <span className="text-white/50 font-normal">(A)</span>
+                    <CheckCircle size={15} /> Approve <span className="text-white/50 font-normal [@media(hover:none)]:hidden">(A)</span>
                   </button>
                 )}
                 <span className="text-white/25 text-[11px] ml-2 hidden sm:inline">
@@ -766,7 +1013,7 @@ export function KycDocViewer({
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 10 }}
-                className="relative z-10 px-4 py-4 bg-white/5 backdrop-blur-sm"
+                className="relative z-10 shrink-0 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-4 bg-white/5 backdrop-blur-sm"
               >
                 <div className="max-w-xl mx-auto">
                   <p className="text-white/70 text-[12px] mb-2">
@@ -799,14 +1046,14 @@ export function KycDocViewer({
                   <div className="flex justify-end gap-2 mt-3">
                     <button
                       onClick={() => { setShowRejectPanel(false); setRejectReason(""); }}
-                      className="px-4 py-2 rounded-xl text-[13px] font-medium text-white/60 hover:bg-white/10 transition-colors"
+                      className="px-4 py-2 max-md:min-h-10 rounded-xl text-[13px] font-medium text-white/60 hover:bg-white/10 transition-colors"
                     >
                       Cancel
                     </button>
                     <button
                       onClick={handleRejectConfirm}
                       disabled={!rejectReason.trim() || loading}
-                      className="px-4 py-2 rounded-xl text-[13px] font-semibold text-white bg-brand-red hover:bg-red-700 transition-colors disabled:opacity-50"
+                      className="px-4 py-2 max-md:min-h-10 rounded-xl text-[13px] font-semibold text-white bg-brand-red hover:bg-red-700 transition-colors disabled:opacity-50"
                     >
                       Confirm Reject
                     </button>
