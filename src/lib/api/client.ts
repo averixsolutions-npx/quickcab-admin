@@ -44,20 +44,6 @@ apiClient.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    console.log(
-      `%c[API REQUEST] ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`,
-      "color: #5E5CE6; font-weight: bold"
-    );
-    console.log("[API REQUEST] Headers:", {
-      "Content-Type": config.headers["Content-Type"],
-      "X-Client-Type": config.headers["X-Client-Type"],
-      Authorization: token ? `Bearer ${token.slice(0, 20)}...` : "none",
-    });
-    if (config.data) {
-      const safeData = { ...config.data };
-      if (safeData.password) safeData.password = "***hidden***";
-      console.log("[API REQUEST] Body:", safeData);
-    }
     return config;
   },
   (error) => Promise.reject(error)
@@ -82,14 +68,7 @@ const processQueue = (error: unknown, token: string | null = null) => {
 };
 
 apiClient.interceptors.response.use(
-  (response) => {
-    console.log(
-      `%c[API RESPONSE] ${response.status} ${response.config.method?.toUpperCase()} ${response.config.url}`,
-      "color: #02E642; font-weight: bold"
-    );
-    console.log("[API RESPONSE] Data:", response.data);
-    return response;
-  },
+  (response) => response,
   async (error: AxiosError) => {
     const originalRequest = error.config as AxiosRequestConfig & {
       _retry?: boolean;
@@ -101,7 +80,6 @@ apiClient.interceptors.response.use(
       "color: #FF453A; font-weight: bold"
     );
     console.error("[API ERROR] Status:", error.response?.status);
-    console.error("[API ERROR] Response data:", error.response?.data);
     console.error("[API ERROR] Message:", error.message);
     if (!error.response) {
       console.error(
