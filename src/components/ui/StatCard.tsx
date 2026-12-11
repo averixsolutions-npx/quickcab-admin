@@ -65,7 +65,7 @@ export function StatCard({
       whileHover={{ y: -2 }}
       onClick={onClick}
       className={cn(
-        "group card transition-all duration-200",
+        "group card min-w-0 p-3 min-[400px]:p-5 transition-all duration-200",
         "hover:border-light-border-2 dark:hover:border-dark-border-2",
         accent.glow,
         onClick && "cursor-pointer"
@@ -73,7 +73,7 @@ export function StatCard({
     >
       {/* Top row */}
       <div className="flex items-start justify-between mb-3">
-        <p className="flex items-center gap-1.5 text-[13px] font-medium text-light-text-2 dark:text-dark-text-2">
+        <p className="flex items-center gap-1.5 text-[12px] min-[400px]:text-[13px] font-medium text-light-text-2 dark:text-dark-text-2">
           {label}
           {hint && <InfoHint text={hint} align={hintAlign} />}
         </p>
@@ -90,7 +90,7 @@ export function StatCard({
       </div>
 
       {/* Value */}
-      <p className="text-2xl font-bold text-light-text dark:text-dark-text tracking-tight mb-1">
+      <p className="text-lg min-[400px]:text-xl sm:text-2xl font-bold text-light-text dark:text-dark-text tracking-tight mb-1 break-words">
         {value}
       </p>
 

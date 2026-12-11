@@ -85,7 +85,7 @@ export function ActiveUsersTrendChart() {
               key={key}
               onClick={() => setRangeDays(key)}
               className={cn(
-                "relative px-3.5 py-1.5 rounded-lg text-[12px] font-medium transition-all duration-200",
+                "relative px-3.5 py-1.5 min-h-10 md:min-h-0 rounded-lg text-[12px] font-medium transition-all duration-200",
                 rangeDays === key
                   ? "text-white"
                   : "text-light-text-2 dark:text-dark-text-2 hover:text-light-text dark:hover:text-dark-text"

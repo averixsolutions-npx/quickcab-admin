@@ -74,7 +74,7 @@ export function ConfirmModal({
             {/* Close */}
             <button
               onClick={onClose}
-              className="absolute top-4 right-4 w-7 h-7 rounded-lg flex items-center justify-center text-light-text-3 dark:text-dark-text-3 hover:bg-light-surface-2 dark:hover:bg-dark-surface-2 transition-colors"
+              className="absolute top-4 right-4 w-7 h-7 min-w-10 min-h-10 md:min-w-0 md:min-h-0 rounded-lg flex items-center justify-center text-light-text-3 dark:text-dark-text-3 hover:bg-light-surface-2 dark:hover:bg-dark-surface-2 transition-colors"
             >
               <X size={14} />
             </button>

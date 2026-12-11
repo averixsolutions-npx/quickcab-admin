@@ -67,7 +67,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   return (
     <aside
       className={cn(
-        "fixed left-0 top-0 h-screen w-[240px] z-40",
+        "fixed left-0 top-0 h-dvh w-[240px] z-40",
         "flex flex-col",
         "bg-white dark:bg-dark-surface-2",
         "border-r border-light-border dark:border-dark-border",
@@ -80,7 +80,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         {/* Mobile close button */}
         <button
           onClick={onClose}
-          className="lg:hidden absolute right-3 top-4 p-1.5 rounded-lg text-light-text-3 dark:text-dark-text-3 hover:bg-light-surface-2 dark:hover:bg-dark-surface transition-colors"
+          className="lg:hidden absolute right-3 top-4 p-1.5 min-w-10 min-h-10 md:min-w-0 md:min-h-0 max-md:flex max-md:items-center max-md:justify-center rounded-lg text-light-text-3 dark:text-dark-text-3 hover:bg-light-surface-2 dark:hover:bg-dark-surface transition-colors"
           aria-label="Close sidebar"
         >
           <X size={16} />
@@ -250,7 +250,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           <button
             onClick={handleLogout}
             title="Sign out"
-            className="p-1.5 rounded-lg text-light-text-3 dark:text-dark-text-3 hover:text-brand-red hover:bg-brand-red-muted transition-all duration-150 shrink-0"
+            className="p-1.5 min-w-10 min-h-10 md:min-w-0 md:min-h-0 max-md:flex max-md:items-center max-md:justify-center rounded-lg text-light-text-3 dark:text-dark-text-3 hover:text-brand-red hover:bg-brand-red-muted transition-all duration-150 shrink-0"
           >
             <LogOut size={14} />
           </button>

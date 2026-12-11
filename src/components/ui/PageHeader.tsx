@@ -16,7 +16,7 @@ export function PageHeader({ title, subtitle, actions, className }: PageHeaderPr
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className={cn("flex items-start justify-between mb-6", className)}
+      className={cn("flex flex-wrap items-start justify-between gap-3 mb-6", className)}
     >
       <div>
         <h1 className="text-xl font-bold text-light-text dark:text-dark-text tracking-tight">
@@ -28,7 +28,7 @@ export function PageHeader({ title, subtitle, actions, className }: PageHeaderPr
           </p>
         )}
       </div>
-      {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
     </motion.div>
   );
 }

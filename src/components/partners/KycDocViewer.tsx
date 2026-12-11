@@ -128,10 +128,6 @@ function DocCard({
   loading?: boolean;
   processingField?: string | null;
 }) {
-  console.log(`[KYC_DOC] Rendering doc: ${doc.label}`);
-  console.log(`[KYC_DOC] URL received from API: ${doc.url}`);
-  console.log(`[KYC_DOC] Status: ${doc.status}`);
-
   const statusBorder = {
     PENDING: "border-light-border dark:border-dark-border",
     APPROVED: "border-green-400 dark:border-brand-green",
@@ -231,14 +227,8 @@ function DocCard({
           src={doc.url}
           alt={doc.label}
           className="w-full h-36 object-cover transition-transform duration-300 group-hover:scale-105"
-          onLoad={() => {
-            console.log(`[KYC_DOC] ✅ Image loaded successfully — ${doc.label}`);
-            console.log(`[KYC_DOC] URL: ${doc.url}`);
-          }}
-          onError={(e) => {
+          onError={() => {
             console.error(`[KYC_DOC] ❌ Image failed to load — ${doc.label}`);
-            console.error(`[KYC_DOC] URL that failed: ${doc.url}`);
-            console.error(`[KYC_DOC] Error event:`, e);
           }}
         />
         {/* Subtle dark tint on hover — no buttons */}

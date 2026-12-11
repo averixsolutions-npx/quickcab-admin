@@ -95,7 +95,7 @@ export function Header({ onMenuClick }: HeaderProps) {
           whileTap={{ scale: 0.92 }}
           onClick={onMenuClick}
           className={cn(
-            "lg:hidden w-9 h-9 rounded-xl flex items-center justify-center",
+            "lg:hidden w-9 h-9 min-w-10 min-h-10 md:min-w-0 md:min-h-0 rounded-xl flex items-center justify-center",
             "text-light-text-2 dark:text-dark-text-2",
             "hover:bg-light-surface-2 dark:hover:bg-dark-surface",
             "transition-colors duration-150"
@@ -151,7 +151,7 @@ export function Header({ onMenuClick }: HeaderProps) {
               setShowProfile(false);
             }}
             className={cn(
-              "relative w-9 h-9 rounded-xl flex items-center justify-center",
+              "relative w-9 h-9 min-w-10 min-h-10 md:min-w-0 md:min-h-0 rounded-xl flex items-center justify-center",
               "text-light-text-2 dark:text-dark-text-2",
               "hover:bg-light-surface-2 dark:hover:bg-dark-surface",
               "transition-colors duration-150"

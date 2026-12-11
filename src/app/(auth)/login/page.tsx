@@ -6,8 +6,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion } from "framer-motion";
-import { Eye, EyeOff, Loader2, Shield, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
-import { authApi, getDebugLog, clearDebugLog } from "@/lib/api/auth";
+import { Eye, EyeOff, Loader2, Shield } from "lucide-react";
+import { authApi } from "@/lib/api/auth";
 import { useAuthStore } from "@/stores/authStore";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
@@ -47,68 +47,6 @@ const cardVariants = {
   },
 };
 
-// ─── Dev Debug Panel ──────────────────────────────────────
-function DebugPanel() {
-  const [logs, setLogs] = useState<{ label: string; data: unknown; ts: string }[]>([]);
-  const [open, setOpen] = useState(true);
-
-  useEffect(() => {
-    const stored = getDebugLog();
-    if (stored.length) setLogs(stored);
-  }, []);
-
-  if (logs.length === 0) return null;
-
-  return (
-    <div className="fixed bottom-4 right-4 w-[420px] max-h-[60vh] z-50 rounded-xl border border-yellow-400/40 bg-[#1a1a1a] text-xs font-mono shadow-2xl overflow-hidden flex flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between px-3 py-2 bg-yellow-400/10 border-b border-yellow-400/20 shrink-0">
-        <span className="text-yellow-400 font-bold tracking-wide">🐛 DEBUG LOG</span>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => { clearDebugLog(); setLogs([]); }}
-            className="text-yellow-400/60 hover:text-yellow-400 transition-colors"
-            title="Clear logs"
-          >
-            <Trash2 size={13} />
-          </button>
-          <button
-            onClick={() => setOpen((v) => !v)}
-            className="text-yellow-400/60 hover:text-yellow-400 transition-colors"
-          >
-            {open ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
-          </button>
-        </div>
-      </div>
-
-      {/* Entries */}
-      {open && (
-        <div className="overflow-y-auto flex-1 p-2 space-y-1.5">
-          {logs.map((log, i) => (
-            <div key={i} className="rounded-lg bg-white/5 border border-white/10 p-2">
-              <div className="flex items-center justify-between mb-1">
-                <span className={cn(
-                  "font-bold text-[11px]",
-                  log.label.includes("error") ? "text-red-400" :
-                  log.label.includes("success") ? "text-green-400" : "text-yellow-300"
-                )}>
-                  {log.label}
-                </span>
-                <span className="text-white/30 text-[10px]">
-                  {new Date(log.ts).toLocaleTimeString()}
-                </span>
-              </div>
-              <pre className="text-white/70 text-[10px] leading-relaxed overflow-x-auto whitespace-pre-wrap break-all">
-                {JSON.stringify(log.data, null, 2)}
-              </pre>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 // ─── Page ─────────────────────────────────────────────────
 export default function LoginPage() {
   const router = useRouter();
@@ -123,7 +61,6 @@ export default function LoginPage() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [debugKey, setDebugKey] = useState(0);
 
   const {
     register,
@@ -154,8 +91,6 @@ export default function LoginPage() {
         "Invalid credentials";
       setError("root", { message });
       toast.error(message);
-      // Refresh debug panel to show new entries written by auth.ts
-      setDebugKey((k) => k + 1);
     } finally {
       setIsLoading(false);
     }
@@ -361,9 +296,6 @@ export default function LoginPage() {
           QuickCab Admin Panel — Restricted Access
         </motion.p>
       </motion.div>
-
-      {/* On-screen debug panel — dev only, survives reloads via sessionStorage */}
-      <DebugPanel key={debugKey} />
     </div>
   );
 }

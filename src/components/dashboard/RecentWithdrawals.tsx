@@ -49,7 +49,7 @@ export function RecentWithdrawals() {
       </div>
 
       {/* Table */}
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1 overflow-x-auto">
         <table className="table-base">
           <thead>
             <tr>
