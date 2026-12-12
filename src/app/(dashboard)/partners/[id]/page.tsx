@@ -34,6 +34,7 @@ import { usePartnerBookings } from "@/lib/hooks/useBookings";
 import { partnersApi } from "@/lib/api/partners";
 import type { KycRejectPayload } from "@/lib/api/partners";
 import { KycDocViewer, KycActionBar } from "@/components/partners/KycDocViewer";
+import { EditIdentitySection } from "@/components/partners/EditIdentityModal";
 import { SuspendModal } from "@/components/partners/SuspendModal";
 import { BlockModal } from "@/components/partners/BlockModal";
 import { DeleteUserModal } from "@/components/partners/DeleteUserModal";
@@ -651,6 +652,16 @@ export default function PartnerDetailPage() {
                         </p>
                       )}
                     </div>
+                    <EditIdentitySection
+                      userId={partner.id}
+                      kycStatus={kycRecord.status}
+                      currentName={kycRecord.fullName ?? partner.name ?? ""}
+                      currentAadhaar={kycRecord.aadhaarNumber}
+                      onUpdated={() => {
+                        qc.invalidateQueries({ queryKey: ["partners"] });
+                        qc.invalidateQueries({ queryKey: ["kyc"] });
+                      }}
+                    />
                   </div>
                 ) : (
                   <p className="text-[13px] text-light-text-3 dark:text-dark-text-3">

@@ -31,6 +31,7 @@ import {
 import { providersApi } from "@/lib/api/providers";
 import type { ProviderKycRejectPayload } from "@/lib/api/providers";
 import { KycDocViewer, KycActionBar } from "@/components/partners/KycDocViewer";
+import { EditIdentitySection } from "@/components/partners/EditIdentityModal";
 import { SuspendModal } from "@/components/partners/SuspendModal";
 import { BlockModal } from "@/components/partners/BlockModal";
 import { DeleteProviderModal } from "@/components/providers/DeleteProviderModal";
@@ -696,6 +697,16 @@ export default function ProviderDetailPage() {
                         </p>
                       )}
                     </div>
+                    <EditIdentitySection
+                      userId={provider.id}
+                      kycStatus={kycRecord.status}
+                      currentName={kycRecord.fullName ?? provider.name ?? ""}
+                      currentAadhaar={kycRecord.aadhaarNumber}
+                      onUpdated={() => {
+                        refreshProvider();
+                        qc.invalidateQueries({ queryKey: ["kyc"] });
+                      }}
+                    />
                   </div>
                 ) : (
                   <p className="text-[13px] text-light-text-3 dark:text-dark-text-3">

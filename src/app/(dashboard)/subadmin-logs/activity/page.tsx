@@ -70,6 +70,7 @@ const ACTION_SHORT: Record<string, string> = {
   USER_BLOCKED: "Blocked",
   USER_UNBLOCKED: "Unblocked",
   USER_DELETED: "Deleted",
+  USER_IDENTITY_UPDATED: "Identity edited",
   BOOKING_CANCELLED: "Booking Cancelled",
   CALL_LOGGED: "Call Logged",
 };

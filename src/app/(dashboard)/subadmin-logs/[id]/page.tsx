@@ -50,6 +50,7 @@ const ACTION_SHORT: Record<string, string> = {
   USER_BLOCKED: "Blocked",
   USER_UNBLOCKED: "Unblocked",
   USER_DELETED: "Deleted",
+  USER_IDENTITY_UPDATED: "Identity edited",
   BOOKING_CANCELLED: "Booking Cancelled",
   BOOKING_DELETED: "Booking Deleted",
 };
@@ -69,6 +70,7 @@ const ACTION_META: Record<
   USER_BLOCKED: { label: "User Blocked", color: "text-brand-red", bg: "bg-brand-red-muted", icon: <ShieldOff size={11} /> },
   USER_UNBLOCKED: { label: "User Unblocked", color: "text-green-700 dark:text-brand-green", bg: "bg-green-50 dark:bg-brand-green-muted/20", icon: <ShieldCheck size={11} /> },
   USER_DELETED: { label: "User Deleted", color: "text-brand-red", bg: "bg-brand-red-muted", icon: <Trash2 size={11} /> },
+  USER_IDENTITY_UPDATED: { label: "Identity edited", color: "text-brand-purple", bg: "bg-brand-purple-muted dark:bg-brand-purple-muted-dark", icon: <Pencil size={11} /> },
   BOOKING_CANCELLED: { label: "Booking Cancelled", color: "text-orange-700 dark:text-brand-orange", bg: "bg-orange-50 dark:bg-brand-orange-muted", icon: <XCircle size={11} /> },
   BOOKING_DELETED: { label: "Booking Deleted", color: "text-brand-red", bg: "bg-brand-red-muted", icon: <Trash2 size={11} /> },
 };
